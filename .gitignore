@@ -1,0 +1,17 @@
+# Secrets — never commit this
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+*.egg-info/
+
+# Generated data
+backend/data/synthetic_trips.csv
+backend/data/delay_model.joblib
+
+# OS/editor junk
+.DS_Store
+.vscode/

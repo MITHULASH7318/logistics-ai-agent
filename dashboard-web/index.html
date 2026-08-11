@@ -1,0 +1,440 @@
+<!--
+  DESIGN TOKENS (for reference — see README in this folder for the full plan)
+  Subject: a night-shift logistics dispatch command center — the operations
+  screen a fleet controller would actually watch. Signature element: a
+  transit departure-board feed (like an airport/train station board) for
+  live agent events, since that's the one visual motif genuinely native to
+  logistics rather than borrowed from generic dashboards.
+
+  Color:
+    --ink:        #0A0F1C   background
+    --panel:      #111A2C   panel surface
+    --panel-2:    #0D1524   recessed surface (feed rows)
+    --line:       #1F2B42   hairline borders
+    --text:       #E7ECF5   primary text
+    --muted:      #7C8AA5   secondary text
+    --amber:      #F5A623   signal accent — "live/in progress"
+    --blue:       #4C8DFF   data accent — assignment/routing
+    --green:      #2ECC71   healthy/good
+    --red:        #E5484D   critical/alert
+    --violet:     #9B7BFF   AI coordinator accent
+
+  Type:
+    Display: "Oswald" (condensed, industrial, signage-like) — headers, KPI labels
+    Body:    "Inter" — readable UI text
+    Data:    "JetBrains Mono" — timestamps, IDs, numbers (terminal/board feel)
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINE OPS — Logistics Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#0A0F1C; --panel:#111A2C; --panel-2:#0D1524; --line:#1F2B42;
+    --text:#E7ECF5; --muted:#7C8AA5;
+    --amber:#F5A623; --blue:#4C8DFF; --green:#2ECC71; --red:#E5484D; --violet:#9B7BFF;
+  }
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body {
+    background: var(--ink); color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(76,141,255,0.07), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(245,166,35,0.05), transparent 40%);
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .display { font-family: 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* ---- Top bar ---- */
+  header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 28px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .brand-mark {
+    width:34px; height:34px; border-radius:6px;
+    background: linear-gradient(135deg, var(--amber), #c97e0f);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Oswald'; font-weight:700; color:#0A0F1C; font-size:16px;
+  }
+  .brand h1 { font-size: 19px; font-weight:600; letter-spacing:0.06em; }
+  .brand span.sub { display:block; font-family:'Inter'; text-transform:none; letter-spacing:0; color:var(--muted); font-size:11.5px; margin-top:2px; }
+  .status-cluster { display:flex; align-items:center; gap:22px; }
+  .pulse-wrap { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); }
+  .pulse { width:9px; height:9px; border-radius:50%; background: var(--muted); position:relative; }
+  .pulse.live { background: var(--green); box-shadow:0 0 0 0 rgba(46,204,113,0.6); animation: pulse 1.8s infinite; }
+  .pulse.down { background: var(--red); }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(46,204,113,0.55);} 70% { box-shadow:0 0 0 8px rgba(46,204,113,0);} 100% { box-shadow:0 0 0 0 rgba(46,204,113,0);} }
+  #clock { font-size: 13px; color: var(--muted); }
+
+  /* ---- Layout ---- */
+  main { padding: 24px 28px 60px; max-width: 1400px; margin: 0 auto; }
+
+  .kpi-row { display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .kpi {
+    background: var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding: 16px 18px; position:relative; overflow:hidden;
+  }
+  .kpi::before {
+    content:""; position:absolute; top:0; left:0; width:3px; height:100%;
+    background: var(--accent, var(--blue));
+  }
+  .kpi .label { font-size:11px; color:var(--muted); letter-spacing:0.08em; font-family:'Oswald'; text-transform:uppercase; }
+  .kpi .value { font-family:'JetBrains Mono'; font-size:28px; font-weight:600; margin-top:6px; }
+  .kpi .value.small-unit { font-size: 22px; }
+
+  .grid-main { display:grid; grid-template-columns: 1.6fr 1fr; gap: 18px; }
+  @media (max-width: 980px) { .grid-main { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .panel-head {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 18px; border-bottom:1px solid var(--line);
+  }
+  .panel-head h2 { font-family:'Oswald'; font-size:14px; letter-spacing:0.06em; text-transform:uppercase; color:var(--text); }
+  .panel-head .hint { font-size:11px; color:var(--muted); }
+
+  /* ---- Departure-board style live feed (signature element) ---- */
+  #feed { max-height: 520px; overflow-y:auto; }
+  .feed-row {
+    display:grid; grid-template-columns: 88px 3px 1fr; gap:0;
+    padding: 12px 18px; background: var(--panel-2); border-bottom:1px solid var(--line);
+    animation: rowIn 0.35s ease;
+  }
+  @keyframes rowIn { from { opacity:0; transform: translateY(-4px);} to {opacity:1; transform:none;} }
+  .feed-row .time { font-family:'JetBrains Mono'; font-size:11.5px; color:var(--muted); padding-top:2px; }
+  .feed-row .bar { border-radius:2px; margin: 0 12px; }
+  .feed-row.order_assigned .bar { background: var(--blue); }
+  .feed-row.delay_predicted .bar { background: var(--amber); }
+  .feed-row.fleet_alert .bar { background: var(--red); }
+  .feed-row.coordinator_decision .bar { background: var(--violet); }
+  .feed-row .body .tag {
+    font-family:'Oswald'; font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+    color: var(--muted); margin-bottom:3px; display:block;
+  }
+  .feed-row.order_assigned .tag { color: var(--blue); }
+  .feed-row.delay_predicted .tag { color: var(--amber); }
+  .feed-row.fleet_alert .tag { color: var(--red); }
+  .feed-row.coordinator_decision .tag { color: var(--violet); }
+  .feed-row .body .summary { font-size: 13.5px; line-height:1.4; }
+  .empty-state { padding: 40px 18px; text-align:center; color:var(--muted); font-size:13px; }
+
+  /* ---- Fleet cards ---- */
+  #fleet-list { padding: 14px; display:flex; flex-direction:column; gap:10px; }
+  .fleet-card {
+    display:flex; align-items:center; justify-content:space-between;
+    background: var(--panel-2); border:1px solid var(--line); border-radius:8px;
+    padding: 12px 14px;
+  }
+  .fleet-card .id { font-family:'JetBrains Mono'; font-size:13.5px; font-weight:600; }
+  .fleet-card .id .plate-icon { color: var(--muted); font-size:11px; display:block; font-family:'Inter'; margin-top:2px; }
+  .badge { font-family:'Oswald'; font-size:10.5px; letter-spacing:0.06em; padding:4px 10px; border-radius:999px; text-transform:uppercase; }
+  .badge.healthy { background: rgba(46,204,113,0.14); color: var(--green); }
+  .badge.warning { background: rgba(245,166,35,0.14); color: var(--amber); }
+  .badge.critical { background: rgba(229,72,77,0.14); color: var(--red); }
+
+  /* ---- Manual tools ---- */
+  .tools-panel { margin-top: 18px; }
+  .tabs { display:flex; gap:2px; padding: 4px; background: var(--panel-2); border-radius: 8px; width:fit-content; margin: 16px 18px 0; }
+  .tab-btn {
+    font-family:'Oswald'; font-size:11.5px; letter-spacing:0.05em; text-transform:uppercase;
+    background:transparent; border:none; color:var(--muted); padding:8px 16px; border-radius:6px; cursor:pointer;
+  }
+  .tab-btn.active { background: var(--panel); color: var(--text); }
+  .tool-body { padding: 18px; display:none; }
+  .tool-body.active { display:block; }
+  .field-row { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; }
+  .field { display:flex; flex-direction:column; gap:5px; min-width:150px; flex:1; }
+  .field label { font-size:11px; color:var(--muted); font-family:'Oswald'; letter-spacing:0.05em; text-transform:uppercase; }
+  .field input, .field select {
+    background: var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding: 9px 11px; border-radius:6px; font-family:'JetBrains Mono'; font-size:13px;
+  }
+  .run-btn {
+    background: var(--amber); color:#0A0F1C; border:none; font-family:'Oswald';
+    letter-spacing:0.05em; text-transform:uppercase; font-size:12.5px; font-weight:600;
+    padding: 10px 20px; border-radius:6px; cursor:pointer;
+  }
+  .run-btn:hover { filter: brightness(1.08); }
+  .result-box {
+    margin-top:14px; background: var(--panel-2); border:1px solid var(--line);
+    border-radius:8px; padding:14px; font-family:'JetBrains Mono'; font-size:12.5px;
+    color: var(--text); white-space:pre-wrap; min-height: 20px;
+  }
+  .result-box:empty::before { content:"— no result yet —"; color: var(--muted); }
+
+  footer {
+    max-width:1400px; margin: 30px auto 0; padding: 0 28px 30px;
+    color: var(--muted); font-size: 11.5px; line-height:1.6; border-top:1px solid var(--line); padding-top:18px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">LO</div>
+    <div>
+      <h1 class="display">LINE OPS</h1>
+      <span class="sub">Logistics Agent Command Center</span>
+    </div>
+  </div>
+  <div class="status-cluster">
+    <div class="pulse-wrap"><span class="pulse" id="connPulse"></span><span id="connText">connecting…</span></div>
+    <div id="clock" class="mono"></div>
+  </div>
+</header>
+
+<main>
+
+  <div class="kpi-row">
+    <div class="kpi" style="--accent:var(--blue)">
+      <div class="label">Orders Processed</div>
+      <div class="value mono" id="kpiOrders">—</div>
+    </div>
+    <div class="kpi" style="--accent:var(--green)">
+      <div class="label">Fleet Health</div>
+      <div class="value mono small-unit" id="kpiFleet">—</div>
+    </div>
+    <div class="kpi" style="--accent:var(--amber)">
+      <div class="label">Avg Delay Risk</div>
+      <div class="value mono small-unit" id="kpiDelay">—</div>
+    </div>
+    <div class="kpi" style="--accent:var(--violet)">
+      <div class="label">AI Decisions</div>
+      <div class="value mono" id="kpiAI">—</div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Live Operations Feed</h2>
+        <span class="hint">auto-refreshes every 5s</span>
+      </div>
+      <div id="feed"><div class="empty-state">Waiting for the first agent cycle…</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Fleet Status</h2>
+        <span class="hint">3 vehicles</span>
+      </div>
+      <div id="fleet-list"></div>
+    </div>
+  </div>
+
+  <div class="panel tools-panel">
+    <div class="panel-head">
+      <h2>Manual Tools</h2>
+      <span class="hint">test one input on demand</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="route">Route</button>
+      <button class="tab-btn" data-tab="delay">Delay</button>
+      <button class="tab-btn" data-tab="assign">Assignment</button>
+    </div>
+
+    <div class="tool-body active" id="tool-route">
+      <div class="field-row">
+        <div class="field"><label>Origin Lat</label><input id="r_olat" value="12.9757"></div>
+        <div class="field"><label>Origin Lon</label><input id="r_olon" value="77.6086"></div>
+        <div class="field"><label>Dest Lat</label><input id="r_dlat" value="13.1986"></div>
+        <div class="field"><label>Dest Lon</label><input id="r_dlon" value="77.7066"></div>
+      </div>
+      <button class="run-btn" onclick="runRoute()">Get Route</button>
+      <div class="result-box mono" id="r_result"></div>
+    </div>
+
+    <div class="tool-body" id="tool-delay">
+      <div class="field-row">
+        <div class="field"><label>Distance (km)</label><input id="d_dist" value="25"></div>
+        <div class="field"><label>Hour of day</label><input id="d_hour" value="9"></div>
+        <div class="field"><label>Day of week (0=Mon)</label><input id="d_dow" value="1"></div>
+        <div class="field"><label>Traffic factor</label><input id="d_traffic" value="1.4"></div>
+        <div class="field"><label>Avg speed (km/h)</label><input id="d_speed" value="30"></div>
+        <div class="field"><label>Weather</label>
+          <select id="d_weather"><option>clear</option><option>rain</option><option>storm</option><option>fog</option></select>
+        </div>
+      </div>
+      <button class="run-btn" onclick="runDelay()">Predict Delay</button>
+      <div class="result-box mono" id="d_result"></div>
+    </div>
+
+    <div class="tool-body" id="tool-assign">
+      <p style="color:var(--muted); font-size:12.5px; margin-bottom:12px;">Runs the greedy assignment agent against 3 demo drivers and 4 demo orders around Bangalore.</p>
+      <button class="run-btn" onclick="runAssign()">Run Assignment</button>
+      <div class="result-box mono" id="a_result"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Route optimization and live weather use real free APIs (OSRM, Open-Meteo). Delay prediction uses a model trained on
+  simulated historical trip data. Fleet telemetry is simulated — no IoT hardware connected. AI coordinator decisions
+  use a real LLM call (Groq) reasoning over each event; shown only when a valid GROQ_API_KEY is configured on the backend.
+</footer>
+
+<script>
+const BACKEND = "http://localhost:8000";
+let orderCount = 0, aiCount = 0, delaySum = 0, delayN = 0;
+const seen = new Set();
+
+function fmtTime(ts) {
+  const d = new Date(ts * 1000);
+  return d.toLocaleTimeString([], {hour12:false});
+}
+function ageSec(ts) { return Math.max(0, Math.floor(Date.now()/1000 - ts)); }
+
+const TAGS = {
+  order_assigned: "Order Assigned", delay_predicted: "Delay Risk",
+  fleet_alert: "Fleet Alert", coordinator_decision: "AI Dispatcher"
+};
+
+async function pollEvents() {
+  try {
+    const res = await fetch(`${BACKEND}/events?limit=20`);
+    if (!res.ok) throw new Error("bad status");
+    const events = await res.json();
+    setConn(true);
+
+    const feed = document.getElementById('feed');
+    if (events.length === 0) {
+      feed.innerHTML = '<div class="empty-state">Waiting for the first agent cycle… (~8s)</div>';
+      return;
+    }
+    feed.innerHTML = "";
+    orderCount = 0; aiCount = 0; delaySum = 0; delayN = 0;
+    events.forEach(ev => {
+      if (ev.type === "order_assigned") orderCount++;
+      if (ev.type === "coordinator_decision") aiCount++;
+      if (ev.type === "delay_predicted" && ev.details.predicted_delay_minutes !== undefined) {
+        delaySum += ev.details.predicted_delay_minutes; delayN++;
+      }
+      const row = document.createElement('div');
+      row.className = `feed-row ${ev.type}`;
+      row.innerHTML = `
+        <div class="time">${fmtTime(ev.timestamp)}<br>${ageSec(ev.timestamp)}s ago</div>
+        <div class="bar"></div>
+        <div class="body"><span class="tag">${TAGS[ev.type] || ev.type}</span><span class="summary">${ev.summary}</span></div>`;
+      feed.appendChild(row);
+    });
+    document.getElementById('kpiOrders').textContent = orderCount;
+    document.getElementById('kpiAI').textContent = aiCount;
+    document.getElementById('kpiDelay').textContent = delayN ? (delaySum/delayN).toFixed(1) + " min" : "—";
+  } catch (e) {
+    setConn(false);
+  }
+}
+
+async function pollFleet() {
+  try {
+    const res = await fetch(`${BACKEND}/fleet/status`);
+    if (!res.ok) throw new Error("bad status");
+    const fleet = await res.json();
+    const list = document.getElementById('fleet-list');
+    list.innerHTML = "";
+    let healthy = 0, total = 0;
+    Object.entries(fleet).forEach(([id, info]) => {
+      total++;
+      const status = info.assessment.status;
+      if (status === "healthy") healthy++;
+      const card = document.createElement('div');
+      card.className = 'fleet-card';
+      card.innerHTML = `
+        <div class="id">${id}<span class="plate-icon">last checked ${info.reading ? 'recently' : 'not yet'}</span></div>
+        <span class="badge ${status}">${status}</span>`;
+      list.appendChild(card);
+    });
+    document.getElementById('kpiFleet').textContent = total ? `${healthy}/${total}` : "—";
+  } catch (e) { /* silent, connection status handled by pollEvents */ }
+}
+
+function setConn(ok) {
+  const pulse = document.getElementById('connPulse');
+  const text = document.getElementById('connText');
+  pulse.className = 'pulse ' + (ok ? 'live' : 'down');
+  text.textContent = ok ? 'backend connected' : 'backend unreachable — is it running?';
+}
+
+function tickClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour12:false});
+}
+setInterval(tickClock, 1000); tickClock();
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tool-body').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tool-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+async function runRoute() {
+  const box = document.getElementById('r_result'); box.textContent = "running…";
+  try {
+    const body = { coordinates: [
+      [parseFloat(document.getElementById('r_olon').value), parseFloat(document.getElementById('r_olat').value)],
+      [parseFloat(document.getElementById('r_dlon').value), parseFloat(document.getElementById('r_dlat').value)]
+    ]};
+    const res = await fetch(`${BACKEND}/route`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'request failed');
+    box.textContent = `Distance: ${data.distance_km} km\nETA: ${data.estimated_duration_min} min\nFuel cost: ₹${data.estimated_fuel_cost}`;
+  } catch (e) { box.textContent = "Error: " + e.message; }
+}
+
+async function runDelay() {
+  const box = document.getElementById('d_result'); box.textContent = "running…";
+  try {
+    const body = {
+      distance_km: parseFloat(document.getElementById('d_dist').value),
+      hour_of_day: parseInt(document.getElementById('d_hour').value),
+      day_of_week: parseInt(document.getElementById('d_dow').value),
+      traffic_factor: parseFloat(document.getElementById('d_traffic').value),
+      avg_speed_kmph: parseFloat(document.getElementById('d_speed').value),
+      weather_condition: document.getElementById('d_weather').value
+    };
+    const res = await fetch(`${BACKEND}/delay`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'request failed');
+    box.textContent = `Predicted delay: ${data.predicted_delay_minutes} min\nRisk: ${data.risk_level.toUpperCase()}\nMethod: ${data.method}`;
+  } catch (e) { box.textContent = "Error: " + e.message; }
+}
+
+async function runAssign() {
+  const box = document.getElementById('a_result'); box.textContent = "running…";
+  const drivers = [
+    {id:"D1", lat:12.9716, lon:77.5946, capacity_kg:100},
+    {id:"D2", lat:12.9352, lon:77.6146, capacity_kg:60},
+    {id:"D3", lat:13.0350, lon:77.5970, capacity_kg:80}
+  ];
+  const orders = [
+    {id:"O1", lat:12.9750, lon:77.6000, weight_kg:40, priority:2},
+    {id:"O2", lat:12.9400, lon:77.6200, weight_kg:30, priority:1},
+    {id:"O3", lat:13.0300, lon:77.6000, weight_kg:50, priority:3},
+    {id:"O4", lat:12.9800, lon:77.5800, weight_kg:70, priority:1}
+  ];
+  try {
+    const res = await fetch(`${BACKEND}/assign`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({drivers, orders})});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'request failed');
+    box.textContent = data.map(a => `${a.order_id} -> ${a.driver_id || 'UNASSIGNED'}${a.distance_km ? ' ('+a.distance_km+' km)' : ''}`).join('\n');
+  } catch (e) { box.textContent = "Error: " + e.message; }
+}
+
+pollEvents(); pollFleet();
+setInterval(pollEvents, 5000);
+setInterval(pollFleet, 5000);
+</script>
+
+</body>
+</html>
